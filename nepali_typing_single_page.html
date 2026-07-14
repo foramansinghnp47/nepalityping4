@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NepaliType - नेपाली टाइपिङ अभ्यास</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 60px;
+      color: #e0e0e0;
+    }
+
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 { font-size: 26px; font-weight: 700; color: #fff; }
+    header h1 span { color: #7c6af7; }
+    header p { font-size: 12px; color: #555; margin-top: 3px; }
+
+    /* ── Tab bar ── */
+    .tab-bar {
+      display: flex; margin-bottom: 20px;
+      background: #16213e; border: 1px solid #0f3460; border-radius: 10px;
+      overflow: hidden; width: 100%; max-width: 860px;
+    }
+    .tab-btn {
+      flex: 1; padding: 13px 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; background: transparent; border: none; color: #555;
+      transition: .2s; border-bottom: 3px solid transparent;
+    }
+    .tab-btn:hover { color: #aaa; }
+    .tab-btn.active { color: #7c6af7; border-bottom-color: #7c6af7; background: rgba(124,106,247,.06); }
+
+    /* ── Card ── */
+    .card {
+      background: #16213e; border: 1px solid #0f3460; border-radius: 14px;
+      padding: 24px; width: 100%; max-width: 860px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Shared ── */
+    .btn {
+      padding: 7px 14px; border-radius: 7px; border: 1px solid #0f3460;
+      background: #0f3460; color: #ccc; font-size: 13px; cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .btn:hover { background: #7c6af7; color: #fff; border-color: #7c6af7; }
+    .btn:focus { outline: none; }
+    .btn-primary { background: #7c6af7; color: #fff; border-color: #7c6af7; font-weight: 600; }
+    .btn-primary:hover { background: #6254d4; }
+    select {
+      padding: 7px 13px; border-radius: 7px; border: 1px solid #0f3460;
+      background: #0f3460; color: #ccc; font-size: 13px; cursor: pointer;
+    }
+    select:focus { outline: none; }
+    .section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #444; margin-bottom: 6px; }
+
+    /* ── Keyboard ── */
+    .keyboard-wrap { overflow-x: auto; margin-top: 14px; }
+    .keyboard { display: inline-flex; flex-direction: column; gap: 5px; padding: 12px; background: #0d1b2a; border: 1px solid #1a3a5c; border-radius: 12px; min-width: 700px; }
+    .kb-row { display: flex; gap: 5px; }
+    .key {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #16213e; border: 1px solid #1e3a5f; border-radius: 6px;
+      width: 52px; height: 52px; font-size: 11px; flex-shrink: 0;
+      transition: background .12s, border-color .12s;
+    }
+    .key.wide-1{width:72px} .key.wide-2{width:88px} .key.wide-3{width:110px}
+    .key.wide-4{width:130px} .key.wide-5{width:340px}
+    .key .np    { font-size: 14px; color: #e0e0e0; font-weight: 600; line-height: 1; }
+    .key .np-sh { font-size: 11px; color: #7c6af7; font-weight: 600; line-height: 1; }
+    .key .en    { font-size: 9px; color: #444; margin-top: 3px; }
+    .key.special { background: #0f3460; }
+    .key.special .en { color: #555; font-size: 10px; }
+    /* states */
+    .key.hl       { background: #1b3a6b !important; border-color: #4a90e2 !important; }
+    .key.hl .np, .key.hl .np-sh { color: #7dd3fc !important; }
+    .key.ok-flash { background: #15803d !important; border-color: #4ade80 !important; }
+    .key.ok-flash .np,.key.ok-flash .np-sh,.key.ok-flash .en { color:#fff!important }
+    .key.err-flash{ background: #991b1b !important; border-color: #f87171 !important; }
+    .key.err-flash .np,.key.err-flash .np-sh,.key.err-flash .en { color:#fff!important }
+
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+    /* ══════════════════════════
+       LEARN TAB
+    ══════════════════════════ */
+    .learn-top {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+    }
+    .learn-stats-row {
+      display: flex; gap: 14px; flex-wrap: wrap;
+    }
+    .lst { text-align: center; }
+    .lst-val { font-size: 20px; font-weight: 700; color: #7c6af7; line-height: 1; }
+    .lst-lbl { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: .5px; }
+
+    /* Recent history strip */
+    .history-strip {
+      display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; min-height: 28px;
+      align-items: center;
+    }
+    .hist-chip {
+      width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center;
+      justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;
+      transition: opacity .3s;
+    }
+    .hist-chip.ok  { background: rgba(74,222,128,.18); color: #4ade80; border: 1px solid rgba(74,222,128,.3); }
+    .hist-chip.bad { background: rgba(248,113,113,.18); color: #f87171; border: 1px solid rgba(248,113,113,.3); }
+
+    /* Big letter display */
+    .letter-stage {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 10px 0 18px;
+    }
+    .ls-prompt { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #444; margin-bottom: 18px; }
+
+    .letter-bubble {
+      width: 160px; height: 160px; border-radius: 24px;
+      background: #0d1b2a; border: 2px solid #1a3a5c;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin-bottom: 20px; position: relative; transition: border-color .15s, background .15s;
+    }
+    .letter-bubble.pulse { animation: pulse .25s ease; }
+    @keyframes pulse { 0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)} }
+    .letter-bubble.ok-bg  { border-color: #4ade80 !important; background: rgba(74,222,128,.08) !important; }
+    .letter-bubble.err-bg { border-color: #f87171 !important; background: rgba(248,113,113,.08) !important; }
+
+    .lb-np  { font-size: 80px; line-height: 1; color: #fff; font-weight: 700; }
+    .lb-key {
+      position: absolute; bottom: -14px;
+      background: #16213e; border: 1px solid #1a3a5c; border-radius: 8px;
+      padding: 3px 12px; font-size: 14px; color: #7c6af7; font-weight: 700;
+      opacity: 0; transition: opacity .2s;
+    }
+    .lb-key.show { opacity: 1; }
+
+    /* Feedback line */
+    .learn-fb {
+      font-size: 15px; font-weight: 600; height: 24px; text-align: center;
+      margin-bottom: 16px;
+    }
+    .learn-fb.ok  { color: #4ade80; }
+    .learn-fb.bad { color: #f87171; }
+    .learn-fb.hint { color: #fbbf24; }
+
+    /* Weak keys list */
+    .weak-keys {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
+      min-height: 20px; align-items: center;
+    }
+    .weak-label { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: .8px; }
+    .weak-chip {
+      background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.3);
+      border-radius: 5px; padding: 2px 8px; font-size: 13px; color: #f87171; font-weight: 700;
+    }
+
+    /* ══════════════════════════
+       PRACTICE TAB
+    ══════════════════════════ */
+    .prac-controls {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center;
+    }
+    .spacer { flex: 1; }
+    .badge {
+      font-size: 11px; background: #0f3460; border: 1px solid #1a4a8a;
+      border-radius: 20px; padding: 4px 12px; color: #7c6af7; font-weight: 600;
+    }
+    .prog-wrap { height: 5px; background: #0f3460; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+    .prog-fill  { height: 100%; background: linear-gradient(90deg,#7c6af7,#a855f7); width: 0%; transition: width .1s; border-radius: 10px; }
+    .text-display {
+      background: #0d1b2a; border: 1px solid #1a3a5c; border-radius: 10px;
+      padding: 16px 18px; font-size: 21px; line-height: 2; min-height: 68px;
+      word-break: break-word; letter-spacing: .8px; margin-bottom: 16px;
+    }
+    .ch-ok  { color: #4ade80; background: rgba(74,222,128,.12); border-radius: 2px; }
+    .ch-err { color: #f87171; background: rgba(248,113,113,.18); border-radius: 2px; }
+    .ch-cur { border-left: 2px solid #7c6af7; animation: blink 1s step-end infinite; }
+    .ch-dim { color: #3a4a5c; }
+    .hidden-input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+    .fake-input {
+      background: #0d1b2a; border: 2px solid #1a3a5c; border-radius: 10px;
+      padding: 14px 16px; font-size: 19px; line-height: 1.8; min-height: 68px;
+      word-break: break-word; letter-spacing: .8px; color: #e0e0e0;
+      cursor: text; transition: border-color .2s; white-space: pre-wrap; margin-bottom: 16px;
+    }
+    .fake-input.focused { border-color: #7c6af7; }
+    .fake-input .caret {
+      display: inline-block; border-left: 2px solid #7c6af7; margin-left: 1px;
+      animation: blink 1s step-end infinite; vertical-align: text-bottom; height: 1.1em;
+    }
+    .fake-input-ph { color: #3a4a5c; font-size: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
+    .stat { background: #0d1b2a; border: 1px solid #1a3a5c; border-radius: 10px; padding: 12px 8px; text-align: center; }
+    .stat-val { font-size: 24px; font-weight: 700; color: #7c6af7; line-height: 1; margin-bottom: 4px; }
+    .stat-lbl { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: .8px; }
+    .kb-toggle { background: none; border: 1px solid #1a3a5c; color: #666; border-radius: 7px; padding: 5px 12px; font-size: 11px; cursor: pointer; transition: .2s; }
+    .kb-toggle:hover { border-color: #7c6af7; color: #7c6af7; }
+
+    /* ── Result overlay ── */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 200; align-items: center; justify-content: center; }
+    .overlay.show { display: flex; }
+    .result-card { background: #16213e; border: 1px solid #7c6af7; border-radius: 16px; padding: 32px 36px; text-align: center; max-width: 340px; width: 90%; animation: popIn .3s ease; }
+    @keyframes popIn { from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1} }
+    .result-card h2 { font-size: 22px; color: #fff; margin-bottom: 4px; }
+    .result-card .sub { font-size: 13px; color: #888; margin-bottom: 20px; }
+    .r-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .r-stat { background: #0d1b2a; border-radius: 10px; padding: 12px; }
+    .r-val  { font-size: 26px; font-weight: 700; color: #7c6af7; }
+    .r-lbl  { font-size: 10px; color: #666; text-transform: uppercase; }
+    .r-actions { display: flex; gap: 10px; justify-content: center; }
+
+    @media(max-width:600px){
+      .stats { grid-template-columns: repeat(2,1fr); }
+      .text-display,.fake-input { font-size: 16px; }
+      .card { padding: 16px; }
+      .lb-np { font-size: 60px; }
+      .letter-bubble { width: 130px; height: 130px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Nepali<span>Type</span></h1>
+  <p>नेपाली टाइपिङ अभ्यास — Traditional Nepali Keyboard Layout</p>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('learn')" id="tabLearn">📖 Learn Keys</button>
+  <button class="tab-btn"        onclick="switchTab('practice')" id="tabPractice">⌨️ Type Practice</button>
+</div>
+
+<div class="card">
+
+  <!-- ══════════ LEARN TAB ══════════ -->
+  <div class="tab-panel active" id="panelLearn">
+
+    <div class="learn-top">
+      <div class="learn-stats-row">
+        <div class="lst"><div class="lst-val" id="lScore">0</div><div class="lst-lbl">Score</div></div>
+        <div class="lst"><div class="lst-val" id="lCorrect">0</div><div class="lst-lbl">✅ Correct</div></div>
+        <div class="lst"><div class="lst-val" id="lWrong">0</div><div class="lst-lbl">❌ Wrong</div></div>
+        <div class="lst"><div class="lst-val" id="lStreak">0🔥</div><div class="lst-lbl">Streak</div></div>
+      </div>
+      <button class="btn" onclick="learn.resetStats()">↺ Reset</button>
+    </div>
+
+    <!-- Last 20 attempts shown as chips -->
+    <div class="history-strip" id="learnHistory"></div>
+
+    <!-- Weak keys -->
+    <div class="weak-keys" id="weakKeys"></div>
+
+    <!-- Main letter display -->
+    <div class="letter-stage">
+      <div class="ls-prompt">Press the matching key on your keyboard</div>
+      <div class="letter-bubble" id="letterBubble">
+        <div class="lb-np" id="lNpChar">क</div>
+        <div class="lb-key" id="lKeyHint"></div>
+      </div>
+      <div class="learn-fb" id="learnFb"></div>
+    </div>
+
+    <!-- Always-visible keyboard -->
+    <div class="keyboard-wrap">
+      <div class="keyboard" id="learnKeyboard"></div>
+    </div>
+
+    <input id="learnInput" class="hidden-input" type="text"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+  </div>
+
+  <!-- ══════════ PRACTICE TAB ══════════ -->
+  <div class="tab-panel" id="panelPractice">
+    <div class="prac-controls">
+      <select id="diffSel">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <button class="btn" onclick="practice.newText()">🔄 New Text</button>
+      <button class="btn" onclick="practice.reset()">↺ Reset</button>
+      <div class="spacer"></div>
+      <button class="kb-toggle" onclick="practice.toggleKb()" id="kbToggleBtn">⌨️ Hide Keyboard</button>
+      <span class="badge">Traditional Nepali Layout</span>
+    </div>
+
+    <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
+
+    <div class="section-label">Type this text ↓</div>
+    <div class="text-display" id="textDisplay"></div>
+
+    <div class="section-label">Your input — click here &amp; start typing</div>
+    <input id="practiceInput" class="hidden-input" type="text"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+    <div class="fake-input" id="fakeInput" tabindex="0">
+      <span class="fake-input-ph">यहाँ क्लिक गरी टाइप गर्नुहोस् … (Click here and start typing)</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-val" id="sWpm">0</div><div class="stat-lbl">WPM</div></div>
+      <div class="stat"><div class="stat-val" id="sAcc">100%</div><div class="stat-lbl">Accuracy</div></div>
+      <div class="stat"><div class="stat-val" id="sErr">0</div><div class="stat-lbl">Errors</div></div>
+      <div class="stat"><div class="stat-val" id="sTime">0:00</div><div class="stat-lbl">Time</div></div>
+    </div>
+
+    <div class="keyboard-wrap" id="practiceKbWrap">
+      <div class="keyboard" id="practiceKeyboard"></div>
+    </div>
+  </div>
+
+</div><!-- .card -->
+
+<!-- Practice result overlay -->
+<div class="overlay" id="overlay">
+  <div class="result-card">
+    <h2>✅ सम्पन्न!</h2>
+    <p class="sub">राम्रो काम — Great job!</p>
+    <div class="r-grid">
+      <div class="r-stat"><div class="r-val" id="rWpm">0</div><div class="r-lbl">WPM</div></div>
+      <div class="r-stat"><div class="r-val" id="rAcc">0%</div><div class="r-lbl">Accuracy</div></div>
+      <div class="r-stat"><div class="r-val" id="rErr">0</div><div class="r-lbl">Errors</div></div>
+      <div class="r-stat"><div class="r-val" id="rTime">0:00</div><div class="r-lbl">Time</div></div>
+    </div>
+    <div class="r-actions">
+      <button class="btn" onclick="practice.retry()">↺ Retry</button>
+      <button class="btn btn-primary" onclick="practice.newText()">▶ New Text</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   KEYBOARD MAP  (Traditional Nepali layout)
+═══════════════════════════════════════════ */
+const NP_MAP = {
+  '`':'ज्ञ','~':'ञ',
+  '1':'१','!':'ण',
+  '2':'२','@':'द',
+  '3':'३','#':'घ',
+  '4':'४','$':'ध्',
+  '5':'५','%':'छ',
+  '6':'६','^':'ट',
+  '7':'७','&':'ठ',
+  '8':'८','*':'ड',
+  '9':'९','(':'ढ',
+  '0':'०',')':'ण',
+  '-':'(',  '_':')',
+  '=':'ं',  '+':'ः',
+  'q':'त्र','Q':'त्',
+  'w':'ध',  'W':'ध्',
+  'e':'भ',  'E':'भ्',
+  'r':'च',  'R':'च्',
+  't':'त',  'T':'त्',
+  'y':'थ',  'Y':'थ्',
+  'u':'ग',  'U':'ग्',
+  'i':'ष',  'I':'ष्',
+  'o':'य',  'O':'य्',
+  'p':'उ',  'P':'ऊ',
+  '[':'ु',  '{':'ू',
+  ']':'े',  '}':'ै',
+  '\\':'ो', '|':'ौ',
+  'a':'ब',  'A':'व',
+  's':'क',  'S':'क्',
+  'd':'म',  'D':'म्',
+  'f':'ा',  'F':'ाँ',
+  'g':'न',  'G':'न्',
+  'h':'ज',  'H':'ज्',
+  'j':'व',  'J':'व्',
+  'k':'प',  'K':'प्',
+  'l':'ि',  'L':'ी',
+  ';':'स',  ':':'श्',
+  "'":'्',  '"':'ृ',
+  'z':'श',  'Z':'श्',
+  'x':'ह',  'X':'ह्',
+  'c':'अ',  'C':'अं',
+  'v':'ख',  'V':'ख्',
+  'b':'द',  'B':'ध',
+  'n':'ल',  'N':'ल्',
+  'm':'ङ',  'M':'ँ',
+  ',':'.',  '<':'।',
+  '.':',',  '>':'?',
+  '/':'र',  '?':'श्र',
+  ' ':' ',
+};
+
+// reverse: nepali → physical key
+const NP_REVERSE = {};
+for (const [k,v] of Object.entries(NP_MAP)) { if (!NP_REVERSE[v]) NP_REVERSE[v] = k; }
+
+// All learnable keys (exclude space, special modifiers)
+const ALL_KEYS = Object.keys(NP_MAP).filter(k => k !== ' ' && k.length === 1);
+
+/* ── Visual keyboard rows ── */
+const KB_ROWS = [
+  [['`','~','`'],['1','!','1'],['2','@','2'],['3','#','3'],['4','$','4'],['5','%','5'],
+   ['6','^','6'],['7','&','7'],['8','*','8'],['9','(','9'],['0',')','0'],
+   ['-','_','-'],['=','+','='],['BS','','⌫','wide-3 special']],
+  [['TAB','','Tab','wide-2 special'],
+   ['q','Q','q'],['w','W','w'],['e','E','e'],['r','R','r'],['t','T','t'],
+   ['y','Y','y'],['u','U','u'],['i','I','i'],['o','O','o'],['p','P','p'],
+   ['[','{','['],[']','}',']'],['\\','|','\\','wide-1']],
+  [['CAPS','','Caps','wide-3 special'],
+   ['a','A','a'],['s','S','s'],['d','D','d'],['f','F','f'],['g','G','g'],
+   ['h','H','h'],['j','J','j'],['k','K','k'],['l','L','l'],[';',':',';'],
+   ["'",'"',"'"],['ENT','','↵','wide-3 special']],
+  [['LSH','','Shift','wide-4 special'],
+   ['z','Z','z'],['x','X','x'],['c','C','c'],['v','V','v'],['b','B','b'],
+   ['n','N','n'],['m','M','m'],[',','<',','],['.','>','.'],['/','/','/ '],
+   ['RSH','','Shift','wide-4 special']],
+  [['SPC','','space bar','wide-5 special']],
+];
+
+/* ── Practice texts ── */
+const TEXTS = {
+  easy:[
+    'नमस्कार तपाईंलाई कस्तो छ',
+    'आज मौसम राम्रो छ',
+    'मेरो नाम अमन हो',
+    'काठमाडौं नेपालको राजधानी हो',
+    'मलाई नेपाली खाना मन पर्छ',
+    'पानी पिउनु स्वास्थ्यका लागि राम्रो हो',
+  ],
+  medium:[
+    'नमस्कार मेरो नाम अमन हो र म नेपाली सिकिरहेको छु',
+    'काठमाडौं नेपालको राजधानी हो र यो धेरै सुन्दर शहर हो',
+    'मेरो परिवार धेरै खुसी छ र हामी एकसाथ समय बिताउँछौं',
+    'पढाइ गर्नु महत्त्वपूर्ण छ र हामी मेहनत गरी पढ्छौं',
+    'नेपालमा हिमाल पहाड र तराई क्षेत्र छन्',
+  ],
+  hard:[
+    'नेपाल एक सुन्दर देश हो जहाँ हिमाल पहाड र तराईका विविध भौगोलिक क्षेत्रहरू छन्',
+    'शिक्षा मानिसको जीवनमा धेरै महत्त्वपूर्ण भूमिका खेल्छ र यसले समाजको विकासमा सहयोग गर्छ',
+    'काठमाडौं उपत्यकामा पशुपतिनाथ बौद्धनाथ र स्वयम्भूनाथ जस्ता धार्मिक स्थलहरू छन्',
+  ],
+};
+
+/* ═══════════════════════════════════════════
+   KEYBOARD BUILDER  (shared)
+═══════════════════════════════════════════ */
+function buildKeyboard(containerId) {
+  const kb = document.getElementById(containerId);
+  kb.innerHTML = '';
+  KB_ROWS.forEach(row => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'kb-row';
+    row.forEach(([norm, sh, label, extraClass='']) => {
+      const k = document.createElement('div');
+      k.className = 'key ' + extraClass;
+      k.dataset.key = norm;
+      const npN = NP_MAP[norm] || '';
+      const npS = sh ? (NP_MAP[sh] || '') : '';
+      const special = ['BS','TAB','CAPS','ENT','LSH','RSH','SPC'].includes(norm);
+      k.innerHTML = special
+        ? `<span class="en">${label}</span>`
+        : `<span class="np-sh">${npS}</span><span class="np">${npN}</span><span class="en">${label}</span>`;
+      rowEl.appendChild(k);
+    });
+    kb.appendChild(rowEl);
+  });
+}
+
+function kbEl(kbId, physKey) {
+  return document.getElementById(kbId).querySelector(`[data-key="${CSS.escape(physKey)}"]`);
+}
+function flashKey(kbId, physKey, cls, ms=180) {
+  const el = kbEl(kbId, physKey);
+  if (!el) return;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), ms);
+}
+function setHL(kbId, physKey, on) {
+  const el = kbEl(kbId, physKey);
+  if (el) el.classList[on?'add':'remove']('hl');
+}
+function clearHL(kbId) {
+  document.getElementById(kbId).querySelectorAll('.key').forEach(k =>
+    k.classList.remove('hl','ok-flash','err-flash'));
+}
+
+/* ═══════════════════════════════════════════
+   TAB SWITCHER
+═══════════════════════════════════════════ */
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const cap = tab[0].toUpperCase() + tab.slice(1);
+  document.getElementById('panel'+cap).classList.add('active');
+  document.getElementById('tab'+cap).classList.add('active');
+  if (tab==='learn')    learn.focus();
+  if (tab==='practice') practice.focus();
+}
+
+/* ═══════════════════════════════════════════
+   LEARN MODULE  — infinite weighted random
+═══════════════════════════════════════════ */
+const learn = (() => {
+  const $ = id => document.getElementById(id);
+  const KBID = 'learnKeyboard';
+
+  // Per-key weight: starts at 1, increases on wrong, decreases on correct
+  const weights = {};
+  ALL_KEYS.forEach(k => weights[k] = 1);
+
+  let currentKey = null;
+  let score   = 0;
+  let correct = 0;
+  let wrong   = 0;
+  let streak  = 0;
+  let history = [];        // last 20: {np, ok}
+  let hintTimer = null;    // auto-hint after 3s
+
+  /* Weighted random pick — avoids repeating the same key twice in a row */
+  let lastKey = null;
+  function pickKey() {
+    const keys = ALL_KEYS.filter(k => k !== lastKey);
+    const total = keys.reduce((s,k) => s + weights[k], 0);
+    let r = Math.random() * total;
+    for (const k of keys) {
+      r -= weights[k];
+      if (r <= 0) return k;
+    }
+    return keys[keys.length-1];
+  }
+
+  function next() {
+    lastKey    = currentKey;
+    currentKey = pickKey();
+    const np   = NP_MAP[currentKey];
+
+    // reset bubble
+    const bubble = $('letterBubble');
+    bubble.className = 'letter-bubble pulse';
+    setTimeout(() => bubble.classList.remove('pulse'), 260);
+
+    $('lNpChar').textContent  = np;
+    $('lKeyHint').textContent = '';
+    $('lKeyHint').classList.remove('show');
+    $('learnFb').textContent  = '';
+    $('learnFb').className    = 'learn-fb';
+
+    clearHL(KBID);
+
+    // auto-hint: highlight key after 3s of no answer
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => showHint(false), 3000);
+
+    focus();
+  }
+
+  function showHint(penalty=true) {
+    $('lKeyHint').textContent = currentKey.length === 1 && currentKey === currentKey.toUpperCase() && currentKey !== currentKey.toLowerCase()
+      ? '⇧ + ' + currentKey.toLowerCase()
+      : currentKey;
+    $('lKeyHint').classList.add('show');
+    setHL(KBID, currentKey, true);
+    if (penalty) {
+      $('learnFb').textContent = '💡 Hint — keep going!';
+      $('learnFb').className   = 'learn-fb hint';
+    }
+  }
+
+  function handleKey(e) {
+    if (['Shift','Control','Alt','Meta','Tab','CapsLock'].includes(e.key)) return;
+    e.preventDefault();
+    clearTimeout(hintTimer);
+
+    const pressed = e.key;
+    const isOk    = pressed === currentKey;
+
+    // update weights
+    if (isOk) {
+      weights[currentKey] = Math.max(1, weights[currentKey] - 0.5);
+    } else {
+      weights[currentKey] = Math.min(10, weights[currentKey] + 2);
+    }
+
+    // update stats
+    if (isOk) {
+      score   += 10;
+      correct += 1;
+      streak  += 1;
+    } else {
+      score    = Math.max(0, score - 2);
+      wrong   += 1;
+      streak   = 0;
+    }
+
+    // update history (last 20)
+    history.push({ np: NP_MAP[currentKey], ok: isOk });
+    if (history.length > 20) history.shift();
+
+    // flash letter bubble
+    const bubble = $('letterBubble');
+    bubble.classList.add(isOk ? 'ok-bg' : 'err-bg');
+    setTimeout(() => bubble.classList.remove('ok-bg','err-bg'), 300);
+
+    // flash key on keyboard
+    if (isOk) {
+      flashKey(KBID, currentKey, 'ok-flash', 300);
+    } else {
+      // flash wrong key pressed (if mapped)
+      if (NP_MAP[pressed]) flashKey(KBID, pressed, 'err-flash', 300);
+      // reveal correct key
+      showHint(false);
+      flashKey(KBID, currentKey, 'ok-flash', 300);
+    }
+
+    // feedback text
+    if (isOk) {
+      const msgs = streak >= 10 ? ['🔥 On fire!','🚀 Amazing!','💥 Perfect!']
+                 : streak >= 5  ? ['⚡ Great!','👏 Nice!','✨ Keep it up!']
+                 : ['✅ Correct!'];
+      $('learnFb').textContent = msgs[Math.floor(Math.random()*msgs.length)] + (streak > 1 ? ` ${streak}🔥` : '');
+      $('learnFb').className   = 'learn-fb ok';
+    } else {
+      $('learnFb').textContent = `❌ Wrong — correct: ${currentKey.length===1&&currentKey===currentKey.toUpperCase()&&currentKey!==currentKey.toLowerCase()?'Shift+'+currentKey.toLowerCase():currentKey}`;
+      $('learnFb').className   = 'learn-fb bad';
+    }
+
+    updateUI();
+
+    // advance after short pause
+    setTimeout(next, isOk ? 380 : 700);
+  }
+
+  function updateUI() {
+    $('lScore').textContent   = score;
+    $('lCorrect').textContent = correct;
+    $('lWrong').textContent   = wrong;
+    $('lStreak').textContent  = streak + '🔥';
+
+    // history chips (newest on right)
+    $('learnHistory').innerHTML = history.map(h =>
+      `<div class="hist-chip ${h.ok?'ok':'bad'}" title="${h.np}">${h.np}</div>`
+    ).join('');
+
+    // weak keys: weight > 2
+    const weak = ALL_KEYS.filter(k => weights[k] > 2)
+      .sort((a,b) => weights[b]-weights[a]).slice(0,8);
+    $('weakKeys').innerHTML = weak.length
+      ? '<span class="weak-label">Needs work:</span>' + weak.map(k=>`<span class="weak-chip">${NP_MAP[k]}</span>`).join('')
+      : '';
+  }
+
+  function resetStats() {
+    score=0; correct=0; wrong=0; streak=0; history=[];
+    ALL_KEYS.forEach(k => weights[k]=1);
+    updateUI();
+    next();
+  }
+
+  function focus() {
+    $('learnInput').focus();
+  }
+
+  function init() {
+    buildKeyboard(KBID);
+    $('learnInput').addEventListener('keydown', handleKey);
+    $('learnInput').addEventListener('blur', () => {
+      setTimeout(() => {
+        if (document.getElementById('panelLearn').classList.contains('active')) focus();
+      }, 80);
+    });
+    document.getElementById('panelLearn').addEventListener('click', focus);
+    next();
+  }
+
+  return { init, resetStats, focus };
+})();
+
+/* ═══════════════════════════════════════════
+   PRACTICE MODULE
+═══════════════════════════════════════════ */
+const practice = (() => {
+  const $ = id => document.getElementById(id);
+  const KBID = 'practiceKeyboard';
+
+  let currentText = '';
+  let typed       = '';
+  let startTime   = null;
+  let timerID     = null;
+  let done        = false;
+  let kbVisible   = true;
+
+  function fmt(ms) {
+    const s = Math.floor(ms/1000);
+    return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  }
+
+  function renderDisplay() {
+    let h = '';
+    for (let i=0;i<currentText.length;i++) {
+      const c = currentText[i]===' ' ? '\u00A0' : currentText[i];
+      if (i<typed.length)      h += `<span class="${typed[i]===currentText[i]?'ch-ok':'ch-err'}">${c}</span>`;
+      else if (i===typed.length) h += `<span class="ch-cur">${c}</span>`;
+      else                       h += `<span class="ch-dim">${c}</span>`;
+    }
+    $('textDisplay').innerHTML = h || '<span class="ch-dim">Loading…</span>';
+  }
+
+  function renderInput() {
+    const fi = $('fakeInput');
+    if (!typed) {
+      fi.innerHTML = '<span class="fake-input-ph">यहाँ क्लिक गरी टाइप गर्नुहोस् … (Click here and start typing)</span>';
+    } else {
+      fi.innerHTML = typed.replace(/&/g,'&amp;').replace(/ /g,'&nbsp;') + '<span class="caret"></span>';
+    }
+  }
+
+  function stats() {
+    let ok=0,err=0;
+    for (let i=0;i<typed.length;i++) typed[i]===currentText[i]?ok++:err++;
+    const acc = typed.length ? Math.round((ok/typed.length)*100) : 100;
+    const min = startTime ? (Date.now()-startTime)/60000 : 0;
+    const wpm = min>0 ? Math.round((typed.length/5)/min) : 0;
+    return {err,acc,wpm};
+  }
+
+  function updateStats() {
+    const {err,acc,wpm} = stats();
+    $('sWpm').textContent = wpm;
+    $('sAcc').textContent = acc+'%';
+    $('sErr').textContent = err;
+    $('progFill').style.width = Math.min((typed.length/currentText.length)*100,100)+'%';
+  }
+
+  function hlNext() {
+    clearHL(KBID);
+    const c = currentText[typed.length];
+    if (!c) return;
+    const p = NP_REVERSE[c];
+    if (p) setHL(KBID, p, true);
+  }
+
+  function handleKey(e) {
+    if (done) return;
+    if (['Shift','Control','Alt','Meta'].includes(e.key)) return;
+    e.preventDefault();
+
+    if (e.key === 'Backspace') {
+      typed = [...typed].slice(0,-1).join('');
+      renderDisplay(); renderInput(); updateStats(); hlNext();
+      return;
+    }
+    const np = NP_MAP[e.key];
+    if (!np) return;
+
+    if (!startTime) {
+      startTime = Date.now();
+      timerID = setInterval(() => $('sTime').textContent = fmt(Date.now()-startTime), 200);
+    }
+    typed += np;
+    renderDisplay(); renderInput(); updateStats();
+
+    clearHL(KBID);
+    const phys = NP_REVERSE[np];
+    if (phys) {
+      flashKey(KBID, phys, 'ok-flash', 150);
+      setTimeout(hlNext, 160);
+    } else hlNext();
+
+    if (typed.length >= currentText.length && [...currentText].every((c,i)=>typed[i]===c)) finish();
+  }
+
+  function finish() {
+    done=true; clearInterval(timerID);
+    const {err,acc,wpm} = stats();
+    const t = fmt(Date.now()-startTime);
+    ['rWpm','sWpm'].forEach(id => $(id).textContent=wpm);
+    ['rAcc','sAcc'].forEach(id => $(id).textContent=acc+'%');
+    ['rErr','sErr'].forEach(id => $(id).textContent=err);
+    ['rTime','sTime'].forEach(id => $(id).textContent=t);
+    $('overlay').classList.add('show');
+  }
+
+  function resetState() {
+    clearInterval(timerID); timerID=null;
+    startTime=null; done=false; typed='';
+    $('sWpm').textContent='0'; $('sAcc').textContent='100%';
+    $('sErr').textContent='0'; $('sTime').textContent='0:00';
+    $('progFill').style.width='0%';
+    $('overlay').classList.remove('show');
+  }
+
+  function focus() {
+    $('fakeInput').classList.add('focused');
+    $('practiceInput').focus();
+  }
+
+  function newText() {
+    resetState();
+    const pool = TEXTS[$('diffSel').value];
+    currentText = pool[Math.floor(Math.random()*pool.length)];
+    renderDisplay(); renderInput(); hlNext(); focus();
+  }
+
+  function reset()  { resetState(); renderDisplay(); renderInput(); hlNext(); focus(); }
+  function retry()  { reset(); }
+
+  function toggleKb() {
+    kbVisible = !kbVisible;
+    $('practiceKbWrap').style.display = kbVisible ? '' : 'none';
+    $('kbToggleBtn').textContent = kbVisible ? '⌨️ Hide Keyboard' : '⌨️ Show Keyboard';
+  }
+
+  function init() {
+    buildKeyboard(KBID);
+    $('practiceInput').addEventListener('keydown', handleKey);
+    $('practiceInput').addEventListener('blur', () => $('fakeInput').classList.remove('focused'));
+    $('fakeInput').addEventListener('mousedown', e => { e.preventDefault(); focus(); });
+    $('fakeInput').addEventListener('click', focus);
+    document.getElementById('panelPractice').addEventListener('click', focus);
+    $('diffSel').addEventListener('change', newText);
+    newText();
+  }
+
+  return { init, newText, reset, retry, toggleKb, focus };
+})();
+
+/* ── Boot ── */
+document.addEventListener('DOMContentLoaded', () => {
+  learn.init();
+  practice.init();
+});
+</script>
+</body>
+</html>
